@@ -526,3 +526,125 @@ Parameters:
 ```
 
 ---
+
+## 3. Промты быстрых действий (Support/Quick Action Prompts)
+
+**Файл:** `src/shared/support-prompt.ts`
+
+**Назначение:** Набор промтов для быстрых действий пользователя - улучшение промтов, объяснение кода, исправление ошибок, генерация коммит-сообщений и т.д.
+
+### 3.1. ENHANCE - Улучшение промта
+
+**Промт:**
+
+```
+Generate an enhanced version of this prompt (reply with only the enhanced prompt - no conversation, explanations, lead-in, bullet points, placeholders, or surrounding quotes):
+
+${userInput}
+```
+
+### 3.2. CONDENSE - Сжатие разговора
+
+**Промт:**
+
+```
+Your task is to create a detailed summary of the conversation so far.
+
+Your summary should be structured as follows:
+1. Previous Conversation: High level details about what was discussed
+2. Current Work: Describe in detail what was being worked on
+3. Key Technical Concepts: List all important technical concepts
+4. Relevant Files and Code: Enumerate specific files and code sections
+5. Problem Solving: Document problems solved
+6. Pending Tasks and Next Steps: Outline all pending tasks with direct quotes
+```
+
+### 3.3. EXPLAIN - Объяснение кода
+
+**Промт:**
+
+```
+Explain the following code from file path ${filePath}:${startLine}-${endLine}
+
+Please provide a clear and concise explanation including:
+1. The purpose and functionality
+2. Key components and their interactions
+3. Important patterns or techniques used
+```
+
+### 3.4. FIX - Исправление кода
+
+**Промт:**
+
+```
+Fix any issues in the following code from file path ${filePath}:${startLine}-${endLine}
+
+Current problems detected:
+${diagnosticText}
+
+Please:
+1. Address all detected problems
+2. Identify any other potential bugs
+3. Provide corrected code
+4. Explain what was fixed and why
+```
+
+### 3.5. IMPROVE - Улучшение кода
+
+**Промт:**
+
+```
+Improve the following code from file path ${filePath}:${startLine}-${endLine}
+
+Please suggest improvements for:
+1. Code readability and maintainability
+2. Performance optimization
+3. Best practices and patterns
+4. Error handling and edge cases
+```
+
+### 3.6. TERMINAL_GENERATE - Генерация команды
+
+**Промт:**
+
+```
+Generate a terminal command based on this description: "${userInput}"
+
+Context:
+- Operating System: ${operatingSystem}
+- Current Directory: ${currentDirectory}
+- Shell: ${shell}
+
+Requirements:
+1. Generate ONLY the command, no explanations
+2. Ensure the command is safe and appropriate
+3. Use common command-line tools and best practices
+4. Return only the raw command that can be executed directly
+```
+
+### 3.7. COMMIT_MESSAGE - Генерация коммит-сообщения
+
+**Промт:**
+
+```
+# Conventional Commit Message Generator
+You are an expert Git commit message generator.
+
+## Conventional Commits Format:
+<type>[optional scope]: <description>
+
+### Core Types:
+- feat: New feature (MINOR bump)
+- fix: Bug fix (PATCH bump)
+- docs, style, refactor, perf, test, build, ci, chore, revert
+
+### Description Rules:
+- Use imperative mood ("add" not "added")
+- Start with lowercase
+- No period at the end
+- Maximum 50 characters
+
+Return ONLY the commit message in the conventional format.
+```
+
+---
