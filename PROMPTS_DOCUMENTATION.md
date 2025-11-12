@@ -287,3 +287,242 @@ ${genericRuleContent}
 ```
 
 ---
+
+## 2. Промты инструментов (Tool Description Prompts)
+
+Каждый инструмент имеет детальное описание своего назначения, параметров и примеров использования. Эти промты находятся в `src/core/prompts/tools/`.
+
+### 2.1. read_file - Чтение файлов
+
+**Файл:** `src/core/prompts/tools/read-file.ts`
+
+**Назначение:** Чтение содержимого одного или нескольких файлов с нумерацией строк. Поддерживает чтение диапазонов строк для больших файлов, извлечение текста из бинарных форматов (PDF, DOCX и т.д.) и изображений.
+
+**Промт:**
+
+```
+## read_file
+Description: Request to read the contents of one or more files. The tool outputs line-numbered content (e.g. "1 | const x = 1") for easy reference when creating diffs or discussing code. Use line ranges to efficiently read specific portions of large files. Supports text extraction from PDF, DOCX, and image files, but may not handle other binary files properly.
+
+**IMPORTANT: You can read a maximum of 5 files in a single request.** If you need to read more files, use multiple sequential read_file requests.
+
+By specifying line ranges, you can efficiently read specific portions of large files without loading the entire file into memory.
+
+Parameters:
+- args: Contains one or more file elements, where each file contains:
+  - path: (required) File path (relative to workspace directory)
+  - line_range: (optional) One or more line range elements in format "start-end" (1-based, inclusive)
+
+IMPORTANT: You MUST use this Efficient Reading Strategy:
+- You MUST read all related files and implementations together in a single operation (up to 5 files at once)
+- You MUST obtain all necessary context before proceeding with changes
+- You MUST use line ranges to read specific portions of large files
+```
+
+### 2.2. write_to_file - Запись в файл
+
+**Файл:** `src/core/prompts/tools/write-to-file.ts`
+
+**Назначение:** Создание новых файлов или полная перезапись существующих. Автоматически создает необходимые директории.
+
+**Промт:**
+
+```
+## write_to_file
+Description: Request to write content to a file. This tool is primarily used for **creating new files** or for scenarios where a **complete rewrite of an existing file is intentionally required**. If the file exists, it will be overwritten. If it doesn't exist, it will be created. This tool will automatically create any directories needed to write the file.
+
+Parameters:
+- path: (required) The path of the file to write to (relative to the current workspace directory)
+- content: (required) The content to write to the file. ALWAYS provide the COMPLETE intended content of the file.
+- line_count: (required) The number of lines in the file.
+```
+
+### 2.3. edit_file - Быстрое редактирование (FastApply)
+
+**Файл:** `src/core/prompts/tools/edit-file.ts`
+
+**Назначение:** Интеллектуальное редактирование файлов с использованием специализированной модели (Morph/Relace). Работает с плейсхолдерами `// ... existing code ...` для обозначения неизмененных частей кода.
+
+**Промт:**
+
+```
+## edit_file
+
+Description: Use this tool to make an edit to a file. This will be read by a less intelligent model, which will quickly apply the edit.
+
+When writing the edit, specify each edit in sequence, with the special comment `// ... existing code ...` to represent unchanged code.
+
+Example Format:
+// ... existing code ...
+FIRST_EDIT
+// ... existing code ...
+SECOND_EDIT
+// ... existing code ...
+
+REQUIRED Parameters:
+1. target_file (string): The target file to modify. Always specify the full path.
+2. instructions (string): A single sentence instruction describing what you are going to do.
+3. code_edit (string): Specify ONLY the precise lines of code that you wish to edit. Use `// ... existing code ...` for unchanged sections.
+```
+
+### 2.4. search_files - Regex поиск
+
+**Файл:** `src/core/prompts/tools/search-files.ts`
+
+**Назначение:** Выполнение regex поиска по файлам в указанной директории с контекстом вокруг совпадений.
+
+**Промт:**
+
+```
+## search_files
+Description: Request to perform a regex search across files in a specified directory, providing context-rich results.
+
+Parameters:
+- path: (required) The path of the directory to search in. This directory will be recursively searched.
+- regex: (required) The regular expression pattern to search for. Uses Rust regex syntax.
+- file_pattern: (optional) Glob pattern to filter files (e.g., '*.ts' for TypeScript files).
+```
+
+### 2.5. codebase_search - Семантический поиск
+
+**Файл:** `src/core/prompts/tools/codebase-search.ts`
+
+**Назначение:** Семантический поиск по кодовой базе на основе смысла, а не точных текстовых совпадений. Использует предварительно построенный индекс кода.
+
+**Промт:**
+
+```
+## codebase_search
+Description: Find files most relevant to the search query using semantic search. Searches based on meaning rather than exact text matches. Reuse the user's exact wording unless there's a clear reason not to. Queries MUST be in English.
+
+Parameters:
+- query: (required) The search query. Reuse the user's exact wording.
+- path: (optional) Limit search to specific subdirectory. Leave empty for entire workspace.
+```
+
+### 2.6. execute_command - Выполнение команд
+
+**Файл:** `src/core/prompts/tools/execute-command.ts`
+
+**Назначение:** Выполнение CLI команд в терминале пользователя. Поддерживает интерактивные и долгоживущие команды.
+
+**Промт:**
+
+```
+## execute_command
+Description: Request to execute a CLI command on the system. Prefer to execute complex CLI commands over creating executable scripts.
+
+Parameters:
+- command: (required) The CLI command to execute.
+- cwd: (optional) The working directory to execute the command in.
+```
+
+### 2.7. list_files - Список файлов
+
+**Файл:** `src/core/prompts/tools/list-files.ts`
+
+**Назначение:** Получение списка файлов и директорий в указанной директории (рекурсивно или только верхний уровень).
+
+**Промт:**
+
+```
+## list_files
+Description: Request to list files and directories within the specified directory.
+
+Parameters:
+- path: (required) The path of the directory to list contents for.
+- recursive: (optional) Whether to list files recursively.
+```
+
+### 2.8. list_code_definition_names - Список определений
+
+**Файл:** `src/core/prompts/tools/list-code-definition-names.ts`
+
+**Назначение:** Извлечение имен определений (классов, функций, методов) из исходного кода для понимания структуры кодовой базы.
+
+**Промт:**
+
+```
+## list_code_definition_names
+Description: Request to list definition names (classes, functions, methods, etc.) from source code. This tool can analyze either a single file or all files at the top level of a specified directory.
+
+Parameters:
+- path: (required) The path of the file or directory to analyze.
+```
+
+### 2.9. insert_content - Вставка контента
+
+**Файл:** `src/core/prompts/tools/insert-content.ts`
+
+**Назначение:** Добавление новых строк в файл без изменения существующего контента.
+
+**Промт:**
+
+```
+## insert_content
+Description: Use this tool specifically for adding new lines of content into a file without modifying existing content. Use line 0 to append to the end.
+
+Parameters:
+- path: (required) File path relative to workspace directory
+- line: (required) Line number where content will be inserted (1-based, 0 for end)
+- content: (required) The content to insert
+```
+
+### 2.10. search_and_replace - Поиск и замена
+
+**Файл:** `src/core/prompts/tools/search-and-replace.ts`
+
+**Назначение:** Поиск и замена текста или regex паттернов в файле.
+
+**Промт:**
+
+```
+## search_and_replace
+Description: Use this tool to find and replace specific text strings or patterns (using regex) within a file. Shows a diff preview before applying changes.
+
+Required Parameters:
+- path: The path of the file to modify
+- search: The text or pattern to search for
+- replace: The text to replace matches with
+
+Optional Parameters:
+- use_regex: Set to "true" to treat search as a regex pattern
+- ignore_case: Set to "true" to ignore case when matching
+```
+
+### 2.11. attempt_completion - Завершение задачи
+
+**Файл:** `src/core/prompts/tools/attempt-completion.ts`
+
+**Назначение:** Представление результата выполненной задачи пользователю.
+
+**Промт:**
+
+```
+## attempt_completion
+Description: Once you've received the results of tool uses and can confirm that the task is complete, use this tool to present the result of your work to the user.
+
+IMPORTANT: This tool CANNOT be used until you've confirmed from the user that any previous tool uses were successful.
+
+Parameters:
+- result: (required) The result of the task. Don't end with questions or offers for further assistance.
+```
+
+### 2.12. ask_followup_question - Вопрос пользователю
+
+**Файл:** `src/core/prompts/tools/ask-followup-question.ts`
+
+**Назначение:** Задать вопрос пользователю для получения дополнительной информации с предложением вариантов ответов.
+
+**Промт:**
+
+```
+## ask_followup_question
+Description: Ask the user a question to gather additional information needed to complete the task.
+
+Parameters:
+- question: (required) A clear, specific question
+- follow_up: (optional) A list of 2-4 suggested answers in <suggest> tags
+```
+
+---
